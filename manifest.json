@@ -1,0 +1,18 @@
+{
+  "name": "장기요양 검색 — 2026 이용안내·법령·고시",
+  "short_name": "장기요양 검색",
+  "description": "2026 장기요양급여 이용안내 44쪽과 노인장기요양보험법·시행령·시행규칙, 제공기준·급여비용 산정 고시를 조문·페이지 단위로 찾는 검색 앱",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7f9",
+  "theme_color": "#0e1f3c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
