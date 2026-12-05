@@ -286,11 +286,17 @@
       return '<button type="button" data-q="' + esc(q.q) + '"><span class="q-badge">' + esc(q.badge) +
         '</span><span class="q-t">' + esc(q.t) + '</span></button>';
     }).join('') + '</div>';
+    var cnt = {};
+    entries.forEach(function (e) {
+      if (e.id.indexOf('-byul-') !== -1) return;
+      cnt[e.src] = (cnt[e.src] || 0) + 1;
+    });
     html += '<h2>이 앱이 담은 자료</h2>' +
       '<p style="font-size:12px;line-height:1.7;color:#5d6675;margin:0 2px">' +
-      '2026 장기요양급여 이용 안내 44쪽 · 노인장기요양보험법 94개 조문 · 시행령 56개 · 시행규칙 74개 · ' +
-      '장기요양급여 제공기준 및 급여비용 산정방법 등에 관한 고시 93개 · 복지용구 급여범위 고시 23개를 ' +
-      '조문·페이지 단위로 담았습니다.</p>';
+      '2026 장기요양급여 이용 안내 ' + (cnt.guide || 0) + '쪽 · 노인장기요양보험법 ' + (cnt.act || 0) +
+      '개 조문 · 시행령 ' + (cnt.decree || 0) + '개 · 시행규칙 ' + (cnt.rule || 0) + '개 · ' +
+      '장기요양급여 제공기준 및 급여비용 산정방법 등에 관한 고시 ' + (cnt.notice || 0) + '개 · ' +
+      '복지용구 급여범위 고시 ' + (cnt.goods || 0) + '개를 조문·페이지 단위로 담았습니다.</p>';
     introEl.innerHTML = html;
     introEl.hidden = false;
   }
