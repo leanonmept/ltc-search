@@ -62,7 +62,8 @@ a{color:var(--navy-2)}
 .search svg{width:18px;height:18px;flex:0 0 auto;color:#8b95a6}
 .search input{
   flex:1;min-width:0;border:0;background:none;outline:none;
-  font-size:15px;padding:0 8px;color:var(--ink);letter-spacing:-.2px;
+  /* iOS Safari/PWA: 포커스한 입력칸 글씨가 16px 미만이면 화면이 저절로 확대됩니다 */
+  font-size:16px;padding:0 8px;color:var(--ink);letter-spacing:-.2px;
 }
 .search input::placeholder{color:#9aa3b2;font-size:14.5px}
 .search input::-webkit-search-cancel-button,
