@@ -819,7 +819,7 @@ def main():
     compact = {k: sorted(v.items(), key=lambda kv: -kv[1])[:15]
                for k, v in index.items() if 1 < len(v) <= 120}
     dump('search-index.json', {'built': BUILT, 'terms': len(compact),
-                               'note': 'term → [[entry_id, 가중치], …] 제목 4점·출처 3점·본문 1점. 문서 1개만 걸리는 용어와 120개 초과(흔한 말)는 제외, 상위 25개만 수록',
+                               'note': 'term → [[entry_id, 가중치], …] 제목 4점·출처 3점·본문 1점. 문서 1개만 걸리는 용어와 120개 초과(흔한 말)는 제외, 상위 15개만 수록',
                                'index': compact})
 
     # ---- sources.json
