@@ -153,16 +153,25 @@
   }
 
   /* ------------ 표 렌더 ------------- */
+  var TABLE_HEAD = 10;
   function renderTable(tbl) {
     var html = '<div class="tbl-wrap"><div class="tbl-title">' + esc(tbl.title) +
       (tbl.page ? ' <span style="font-weight:600;color:#8b95a6">· 이용안내 p.' + esc(tbl.page) + '</span>' : '') + '</div>';
-    html += '<table><thead><tr>' + tbl.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>';
-    tbl.rows.forEach(function (r) {
-      html += '<tr>' + r.map(function (c, i) {
+    html += '<table><thead><tr>' + tbl.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead>';
+    function rowHtml(r) {
+      return '<tr>' + r.map(function (c, i) {
         return i === 0 ? '<th scope="row">' + esc(c) + '</th>' : '<td>' + esc(c) + '</td>';
       }).join('') + '</tr>';
-    });
-    html += '</tbody></table>';
+    }
+    var long = tbl.rows.length > TABLE_HEAD + 2;
+    html += '<tbody>' + tbl.rows.slice(0, long ? TABLE_HEAD : tbl.rows.length).map(rowHtml).join('');
+    if (long) {
+      html += '<tr class="tr-more"><td colspan="' + tbl.cols.length + '">' +
+        '<button class="tbl-more" type="button">표 전체 보기 · ' + tbl.rows.length + '행</button></td></tr>';
+    }
+    html += '</tbody>';
+    if (long) html += '<tbody class="tb-rest" hidden>' + tbl.rows.slice(TABLE_HEAD).map(rowHtml).join('') + '</tbody>';
+    html += '</table>';
     if (tbl.cols.length >= 5) html += '<p class="tbl-hint">← 표를 옆으로 밀면 나머지 열까지 볼 수 있습니다</p>';
     html += '</div>';
     if (tbl.note) html += '<p class="tbl-note">※ ' + esc(tbl.note) + '</p>';
@@ -375,6 +384,15 @@
     }
     var more = ev.target.closest('#more');
     if (more) { state.shown += PAGE_SIZE; renderList(); return; }
+    var tbMore = ev.target.closest('.tbl-more');
+    if (tbMore) {
+      var wrap = tbMore.closest('.tbl-wrap');
+      var rest = wrap.querySelector('.tb-rest');
+      if (rest) { rest.hidden = false; }
+      var mr = tbMore.closest('.tr-more');
+      if (mr) mr.hidden = true;
+      return;
+    }
     var head = ev.target.closest('.card-head, .toggle');
     if (head) {
       var card = head.closest('.card');
