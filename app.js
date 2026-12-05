@@ -39,12 +39,23 @@
   }
   function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
+  function tokensOf(s) {
+    return String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]+/g, ' ').split(' ').filter(Boolean);
+  }
   entries.forEach(function (e) {
     e._t = norm(e.title);
     e._b = norm(e.badge);
     e._x = norm(e.text);
     e._src = e.src;
+    // 두 글자 이하 검색어는 낱말 단위로만 맞춘다 ("점수가" 안의 "수가" 같은 오탐 방지)
+    e._ts = new Set(tokensOf(e.title));
+    e._bs = new Set(tokensOf(e.badge));
+    e._xs = new Set(tokensOf(e.text));
   });
+  function hit(term, flat, set) {
+    if (term.length <= 2) return set.has(term);
+    return flat.indexOf(term) !== -1;
+  }
 
   /* ---------------- 동의어 사전 ------------- */
   var SYN = D.synonyms || {};
@@ -90,29 +101,25 @@
     for (var i = 0; i < entries.length; i++) {
       var e = entries[i];
       if (tab !== 'all' && e.tab !== tab) continue;
-      var score = 0, hits = 0, titleHit = 0;
+      var score = 0, hits = 0;
       for (var j = 0; j < ex.terms.length; j++) {
-        var t = ex.terms[j], hit = false;
-        if (e._t.indexOf(t) !== -1) { score += 12; titleHit++; hit = true; }
-        if (e._b.indexOf(t) !== -1) { score += 8; hit = true; }
-        if (e._x.indexOf(t) !== -1) { score += 3; hit = true; }
-        if (hit) hits++;
+        var t = ex.terms[j], isRaw = !!rawSet[t], matched = false, w = 0;
+        if (hit(t, e._t, e._ts)) { w += 12; matched = true; }
+        if (hit(t, e._b, e._bs)) { w += 8; matched = true; }
+        if (hit(t, e._x, e._xs)) { w += 3; matched = true; }
+        if (!matched) continue;
+        // 사용자가 실제로 쓴 말이 걸린 항목을 동의어만 걸린 항목보다 앞세운다
+        if (isRaw) w = Math.round(w * 1.6) + 5;
+        score += w;
+        hits++;
       }
       if (!hits) continue;
-      score += hits * 3 + titleHit * 2;
-      // 원문 질의어가 직접 걸리면 가산 (동의어만 걸린 항목보다 앞세움)
-      var direct = false;
-      for (var k = 0; k < ex.rawTerms.length; k++) {
-        var r = ex.rawTerms[k];
-        if (r && (e._t.indexOf(r) !== -1 || e._b.indexOf(r) !== -1 || e._x.indexOf(r) !== -1)) { direct = true; break; }
-      }
-      if (direct) score += 6;
       score -= SRC_ORDER[e.src] * 2;
       scored.push({ e: e, s: score, hits: hits });
     }
     scored.sort(function (a, b) {
-      if (b.hits !== a.hits) return b.hits - a.hits;
       if (b.s !== a.s) return b.s - a.s;
+      if (b.hits !== a.hits) return b.hits - a.hits;
       return SRC_ORDER[a.e.src] - SRC_ORDER[b.e.src];
     });
     return { items: scored.map(function (x) { return x.e; }), ex: ex };

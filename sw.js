@@ -1,5 +1,5 @@
 /* 장기요양 검색 서비스워커 — 앱 셸과 검색 데이터를 오프라인 캐시 */
-const CACHE = 'ltc-search-v2';
+const CACHE = 'ltc-search-v3';
 const ASSETS = [
   './',
   './index.html',
