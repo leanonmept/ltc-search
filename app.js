@@ -6,15 +6,27 @@
   var D = window.LTC_DATA;
   var entries = D.entries || [];
   var SRC_LABEL = {
-    guide: '2026 이용안내', act: '노인장기요양보험법', decree: '시행령',
-    rule: '시행규칙', notice: '제공기준·산정 고시', goods: '복지용구 고시'
+    guide: '2026 이용안내', book2025: '기관 업무안내 2025', family: '가족 돌봄 안내서',
+    goods2026: '복지용구 제품안내', act: '노인장기요양보험법', decree: '시행령',
+    rule: '시행규칙', notice: '제공기준·산정 고시', goods: '복지용구 고시',
+    web: '홈페이지 제도안내', qafac: '시설급여 평가 Q&A', qahome: '재가급여 평가 Q&A',
+    qaminwon: '민원상담 사례집', qapm: '급여제공관리 Q&A', misconduct: '부당청구 사례',
+    board: '공지사항', paystd: '급여기준조회'
   };
-  var SRC_ORDER = { guide: 0, act: 1, decree: 2, rule: 3, notice: 4, goods: 5 };
+  var SRC_ORDER = {
+    guide: 0, book2025: 1, family: 2, goods2026: 3,
+    act: 4, decree: 5, rule: 6, notice: 7, goods: 8,
+    web: 9, qafac: 10, qahome: 11, qaminwon: 12, qapm: 13,
+    misconduct: 14, board: 15, paystd: 16
+  };
   var TABS = [
     { id: 'all', label: '전체' },
-    { id: 'guide', label: '2026 이용안내' },
-    { id: 'law', label: '법·시행령·시행규칙' },
-    { id: 'notice', label: '고시·산정기준' }
+    { id: 'book', label: '안내책자' },
+    { id: 'law', label: '법령' },
+    { id: 'notice', label: '고시' },
+    { id: 'web', label: '제도·절차' },
+    { id: 'qa', label: 'Q&A' },
+    { id: 'news', label: '공지·사례' }
   ];
   var PAGE_SIZE = 30;
 
@@ -55,6 +67,16 @@
   function hit(term, flat, set) {
     if (term.length <= 2) return set.has(term);
     return flat.indexOf(term) !== -1;
+  }
+  /* 같은 낱말이 여러 번 나오는 문서를 앞세우기 위한 등장 횟수(최대 4) */
+  function occ(term, flat, set) {
+    if (term.length <= 2) return set.has(term) ? 1 : 0;
+    var n = 0, i = 0;
+    while ((i = flat.indexOf(term, i)) !== -1) {
+      n++; i += term.length;
+      if (n >= 4) break;
+    }
+    return n;
   }
 
   /* ---------------- 동의어 사전 ------------- */
@@ -101,21 +123,30 @@
     for (var i = 0; i < entries.length; i++) {
       var e = entries[i];
       if (tab !== 'all' && e.tab !== tab) continue;
-      var score = 0, hits = 0;
+      var score = 0, hits = 0, rawHit = 0;
       for (var j = 0; j < ex.terms.length; j++) {
         var t = ex.terms[j], isRaw = !!rawSet[t], matched = false, w = 0;
-        if (hit(t, e._t, e._ts)) { w += 12; matched = true; }
-        if (hit(t, e._b, e._bs)) { w += 8; matched = true; }
-        if (hit(t, e._x, e._xs)) { w += 3; matched = true; }
+        var ct = occ(t, e._t, e._ts), cb = occ(t, e._b, e._bs), cx = occ(t, e._x, e._xs);
+        if (ct) { w += 12 + 4 * Math.min(ct - 1, 2); matched = true; }
+        if (cb) { w += 8; matched = true; }
+        if (cx) { w += 3 + Math.min(cx - 1, 3); matched = true; }
         if (!matched) continue;
         // 사용자가 실제로 쓴 말이 걸린 항목을 동의어만 걸린 항목보다 앞세운다
-        if (isRaw) w = Math.round(w * 1.6) + 5;
+        if (isRaw) { w = Math.round(w * 1.6) + 5; rawHit++; }
         score += w;
         hits++;
       }
       if (!hits) continue;
-      score -= SRC_ORDER[e.src] * 2;
-      scored.push({ e: e, s: score, hits: hits });
+      // 두 낱말 이상 질의는 붙여 쓴 구(句)가 제목·본문에 그대로 있는 문서를 크게 앞세운다
+      var phrase = norm(query);
+      if (ex.rawTerms.length > 1 && phrase.length >= 4) {
+        if (e._t.indexOf(phrase) !== -1) score += 30;
+        else if (e._x.indexOf(phrase) !== -1) score += 16;
+      }
+      score -= SRC_ORDER[e.src] * 1;
+      // 사용자가 쓴 말을 모두 포함한 문서를 먼저 (예: '급성기 질환' → 두 낱말 다 있는 문서)
+      var rawAll = rawHit === ex.rawTerms.length ? 1 : 0;
+      scored.push({ e: e, s: score + rawAll * 40, hits: hits });
     }
     scored.sort(function (a, b) {
       if (b.s !== a.s) return b.s - a.s;
@@ -182,7 +213,7 @@
   var state = { q: '', tab: 'all', items: [], shown: PAGE_SIZE, ex: null };
 
   function renderTabs() {
-    var counts = { all: entries.length, guide: 0, law: 0, notice: 0 };
+    var counts = { all: entries.length };
     entries.forEach(function (e) { counts[e.tab] = (counts[e.tab] || 0) + 1; });
     tabsEl.innerHTML = TABS.map(function (t) {
       return '<button class="tab" role="tab" data-tab="' + t.id + '" aria-selected="' +
@@ -199,7 +230,8 @@
   function cardHtml(e, ex) {
     var terms = hiTerms(ex);
     var cls = e.src === 'act' ? 'b-act' : e.src === 'decree' ? 'b-decree' : e.src === 'rule' ? 'b-rule'
-      : e.src === 'notice' ? 'b-notice' : e.src === 'goods' ? 'b-goods' : 'b-guide';
+      : e.src === 'notice' ? 'b-notice' : e.src === 'goods' ? 'b-goods'
+      : (e.tab === 'book' ? 'b-book' : e.tab === 'web' ? 'b-web' : e.tab === 'qa' ? 'b-qa' : e.tab === 'news' ? 'b-news' : 'b-guide');
     var snip = snippet(e.text, ex.rawTerms.filter(function (t) { return t.length > 1; }));
     var h = '<article class="card" data-id="' + esc(e.id) + '">';
     h += '<button class="card-head" type="button" aria-expanded="false">';
@@ -286,7 +318,9 @@
     { badge: '이용안내 p.11', t: '등급별 월 한도액', q: '월 한도액' },
     { badge: '제공기준 고시 제79조', t: '가족요양비 월 240,450원', q: '가족요양비' },
     { badge: '이용안내 p.13', t: '주·야간보호 수가', q: '주야간보호 급여비용' },
-    { badge: '이용안내 p.24', t: '복지용구 품목·한도', q: '지팡이' }
+    { badge: '이용안내 p.24', t: '복지용구 품목·한도', q: '지팡이' },
+    { badge: '민원상담 사례집', t: '자주 묻는 민원 질문', q: '장기요양인정 신청' },
+    { badge: '부당청구 사례', t: '2026년 3·4분기 사례', q: '부당청구 사례' }
   ];
 
   function renderIntro() {
@@ -307,12 +341,22 @@
       if (e.id.indexOf('-byul-') !== -1) return;
       cnt[e.src] = (cnt[e.src] || 0) + 1;
     });
+    var tabCnt = {};
+    entries.forEach(function (e) { tabCnt[e.tab] = (tabCnt[e.tab] || 0) + 1; });
     html += '<h2>이 앱이 담은 자료</h2>' +
       '<p style="font-size:12px;line-height:1.7;color:#5d6675;margin:0 2px">' +
-      '2026 장기요양급여 이용 안내 ' + (cnt.guide || 0) + '쪽 · 노인장기요양보험법 ' + (cnt.act || 0) +
-      '개 조문 · 시행령 ' + (cnt.decree || 0) + '개 · 시행규칙 ' + (cnt.rule || 0) + '개 · ' +
-      '장기요양급여 제공기준 및 급여비용 산정방법 등에 관한 고시 ' + (cnt.notice || 0) + '개 · ' +
-      '복지용구 급여범위 고시 ' + (cnt.goods || 0) + '개를 조문·페이지 단위로 담았습니다.</p>';
+      '모두 <b>' + entries.length + '건</b> — 안내책자 ' + (tabCnt.book || 0) + ' · 법령 ' + (tabCnt.law || 0) +
+      ' · 고시 ' + (tabCnt.notice || 0) + ' · 제도·절차 ' + (tabCnt.web || 0) +
+      ' · Q&A ' + (tabCnt.qa || 0) + ' · 공지·사례 ' + (tabCnt.news || 0) + '</p>' +
+      '<p style="font-size:11.5px;line-height:1.7;color:#8b93a1;margin:6px 2px 0">' +
+      '안내책자: 2026 이용안내 ' + (cnt.guide || 0) + '쪽 · 2025 기관 업무안내 ' + (cnt.book2025 || 0) +
+      ' · 가족 돌봄 안내서 ' + (cnt.family || 0) + '쪽 · 복지용구 제품안내 ' + (cnt.goods2026 || 0) + '쪽<br>' +
+      '법령: 노인장기요양보험법 ' + (cnt.act || 0) + ' · 시행령 ' + (cnt.decree || 0) + ' · 시행규칙 ' + (cnt.rule || 0) + '<br>' +
+      '고시: 제공기준·산정 ' + (cnt.notice || 0) + ' · 복지용구 ' + (cnt.goods || 0) + '<br>' +
+      'Q&A: 시설급여 평가 ' + (cnt.qafac || 0) + ' · 재가급여 평가 ' + (cnt.qahome || 0) + ' · 민원상담 ' + (cnt.qaminwon || 0) +
+      ' · 급여제공관리 ' + (cnt.qapm || 0) + '<br>' +
+      '공지·사례: 공지사항 ' + (cnt.board || 0) + ' · 급여기준 ' + (cnt.paystd || 0) + ' · 부당청구 사례 ' + (cnt.misconduct || 0) +
+      '</p>';
     introEl.innerHTML = html;
     introEl.hidden = false;
   }

@@ -27,7 +27,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')
 KB = os.path.join(ROOT, 'docs', 'ltc-knowledge')
 RAW = os.path.join(KB, 'raw')
 APP = os.path.join(ROOT, 'work', 'ltc-search')
-BUILT = '2026-12-05'
+BUILT = '2026-12-06'
 
 LAW_URL = 'https://www.law.go.kr/법령/'
 ADM_URL = 'https://www.law.go.kr/admRulLsInfoP.do?admRulSeq='
@@ -638,9 +638,36 @@ SYNONYMS = {
     '상담': ['맞춤형 상담지원', '가족상담지원'],
     '이용절차': ['장기요양급여 이용 절차', '급여계약'],
     '급여종류': ['장기요양급여의 종류', '재가급여', '시설급여'],
+    '급성기': ['급성기 질환', '심의 보류', '기각'],
+    '급성기 질환': ['급성기 질환', '심의 보류', '최근 6개월', '입원·수술'],
+    '노인성 질병': ['노인성 질병', '노인성질병의 종류', '치매', '파킨슨병', '뇌혈관질환'],
+    '방문조사': ['방문조사', '인정조사', '조사항목'],
+    '평가': ['평가지표', '평가매뉴얼', '평가기준', '다빈도 Q&A'],
+    '평가지표': ['평가지표', '평가기준', '평가매뉴얼'],
+    '지표': ['평가지표', '평가기준'],
+    '부당청구': ['부당청구', '부당청구 사례', '다빈도 부당청구', '감액', '포상금', '신고'],
+    '부당청구 사례': ['부당청구 사례', '다빈도 부당청구 사례', '적용기준'],
+    '전산': ['급여제공관리', '전산 도입', '스마트장기요양', '재가급여전자관리시스템'],
+    '급여제공관리': ['급여제공관리', '급여제공관리 전산', '공동인증서'],
+    '계약통보서': ['급여계약통보서', '계약통보서', '급여계약'],
+    '지정': ['장기요양기관의 지정', '지정갱신', '변경지정'],
+    '지정갱신': ['지정의 갱신', '지정갱신', '유효기간'],
+    '휴폐업': ['휴·폐업', '휴업', '폐업 신고'],
+    '청구': ['급여비용 청구', '청구방법', '청구명세서'],
+    '심사': ['급여비용 심사', '현지확인심사', '재심사 조정청구'],
+    '가족 돌봄': ['가족 돌봄 안내서', '가족 돌봄', '돌봄'],
+    '돌봄': ['가족 돌봄', '일상생활 돌봄', '질환 돌봄'],
+    '욕창': ['욕창', '욕창 관리', '욕창예방'],
+    '낙상': ['낙상', '낙상 관리', '낙상예방'],
+    '치매 돌봄': ['치매', '치매 수급자', '정신행동증상', '배회'],
+    '배회': ['배회', '배회감지기', '실종 예방'],
+    '연하': ['삼킴장애', '연하장애', '식사하기'],
+    '식사': ['식사하기', '삼킴장애', '식사도움'],
+    '복지용구사업소': ['복지용구사업소', '관리책임자', '시설·설비 기준'],
 }
 
-CHIPS = ['가족요양', '월 한도액', '본인부담 감경', '가산·감산', '방문요양·목욕·간호', '주야간보호', '복지용구', '등급판정·이의신청']
+CHIPS = ['가족요양', '월 한도액', '본인부담 감경', '가산·감산', '방문요양·목욕·간호', '주야간보호', '복지용구',
+         '등급판정·이의신청', '평가 지표', '부당청구', '급성기 질환', '가족 돌봄']
 
 CHIP_QUERIES = {
     '가족요양': '가족요양비',
@@ -651,6 +678,10 @@ CHIP_QUERIES = {
     '주야간보호': '주야간보호',
     '복지용구': '복지용구',
     '등급판정·이의신청': '등급판정 이의신청',
+    '평가 지표': '평가지표 평가기준',
+    '부당청구': '부당청구',
+    '급성기 질환': '급성기 질환',
+    '가족 돌봄': '가족 돌봄',
 }
 
 
@@ -712,7 +743,7 @@ def main():
 
     # ---- unified entries
     entries = []
-    tab_of = {'guide': 'guide', 'act': 'law', 'decree': 'law', 'rule': 'law', 'notice': 'notice', 'goods': 'notice'}
+    tab_of = {'guide': 'book', 'act': 'law', 'decree': 'law', 'rule': 'law', 'notice': 'notice', 'goods': 'notice'}
     fee_by_page = {}
     for t in FEE_TABLES:
         pg = t['page']
@@ -724,7 +755,7 @@ def main():
             continue
         entries.append({
             'id': f"guide-{p['page']}",
-            'src': 'guide', 'tab': 'guide',
+            'src': 'guide', 'tab': 'book',
             'badge': f"이용안내 p.{p['page']}",
             'title': p['title'],
             'text': p['text'],
@@ -747,9 +778,9 @@ def main():
                 'title': f"{a['no']}({a['title']})" if a['title'] else a['no'],
                 'text': a['text'], 'url': doc['source_url'],
             })
-        for t in doc['tables']:
+        for ti, t in enumerate(doc['tables'], start=1):
             out.append({
-                'id': f"{doc['id']}-byul-{t['no']}",
+                'id': f"{doc['id']}-byul-{t.get('no') or ti}-{ti}",
                 'src': doc['id'], 'tab': 'law',
                 'badge': f"{label} 별표{t['no']}",
                 'title': t['title'], 'text': t['text'], 'url': doc['source_url'],
@@ -793,6 +824,172 @@ def main():
                 'badge': f"{label} 별표",
                 'title': t['title'], 'text': t['text'], 'url': doc['source_url'],
             })
+
+    # ---------------------------------------------------------------- 추가 수집분
+    # 2025 기관 업무 안내(이미지 PDF → 목차·장 구성·일부 페이지 전사), 가족 돌봄 안내서(전사),
+    # 복지용구 급여제품 안내(텍스트 추출분), 평가·민원·전산 Q&A 사례집, 부당청구 사례,
+    # 홈페이지 제도안내 페이지, 공지사항·급여기준조회.
+    def load(name):
+        path = os.path.join(RAW, name)
+        if not os.path.exists(path):
+            print('missing', file=name)
+            return None
+        return json.load(open(path, encoding='utf-8'))
+
+    def first_line(txt, maxlen=70):
+        for ln in str(txt).split('\n'):
+            ln = ln.strip()
+            if len(ln) > 6:
+                return ln[:maxlen]
+        return ''
+
+    extra_meta = []
+
+    b25 = load('book-2025.json')
+    if b25:
+        titles = {
+            'toc': ('업무안내 목차', '2025년 장기요양기관 업무 안내 — 목차와 장 구성'),
+            'ch1': ('업무안내 제1장', '제1장 장기요양기관의 지정(2025년 업무 안내 p.8~29)'),
+            'ch2': ('업무안내 제2장', '제2장 장기요양기관 운영(p.30~57)'),
+            'ch3': ('업무안내 제3장', '제3장 장기요양 급여제공계획 및 계약관리(p.58~67)'),
+            'ch4': ('업무안내 제4장', '제4장 장기요양급여비용 청구(p.68~101)'),
+            'ch5': ('업무안내 제5장', '제5장 장기요양급여비용 심사(p.102~113)'),
+            'ch6': ('업무안내 제6장', '제6장 장기요양기관 평가(p.114~)'),
+            'p24': ('업무안내 p.24', '복지용구사업소 시설·설비 및 인력 기준'),
+        }
+        for sec in b25['sections']:
+            badge, title = titles.get(sec['key'], ('업무안내', first_line(sec['text'])))
+            entries.append({
+                'id': f"book2025-{sec['key']}", 'src': 'book2025', 'tab': 'book',
+                'badge': badge, 'title': title, 'text': sec['text'], 'url': b25['url'],
+                'note': b25['note'] if sec['key'] != 'p24' else '',
+            })
+        extra_meta.append({'id': 'book2025', 'title': b25['title'], 'file': 'book-2025.json',
+                           'pages': b25['pages_total'], 'url': b25['url'], 'note': b25['note']})
+
+    fam = load('book-family.json')
+    if fam:
+        for p in fam['pages']:
+            if len(p['text']) < 80:
+                continue
+            line = p['text'].split('\n')[0].strip()
+            title = re.sub(r'^\d{2}\s*', '', line).strip()
+            if len(title) < 3:
+                title = first_line(p['text'])
+            entries.append({
+                'id': f"family-{p['page']}", 'src': 'family', 'tab': 'book',
+                'badge': f"가족 돌봄 p.{p['page']}", 'title': title[:70],
+                'text': p['text'], 'url': fam['url'], 'page': p['page'],
+            })
+        extra_meta.append({'id': 'family', 'title': fam['title'], 'file': 'book-family.json',
+                           'pages': fam['pages_total'], 'url': fam['url'], 'note': fam['note']})
+
+    gd = load('book-goods-2026.json')
+    if gd:
+        gd_titles = {
+            3: '복지용구 품목 한눈에 보기', 4: '머리말', 6: '복지용구 관련 근거(시행령 제9조·시행규칙 제19조·고시)',
+            8: '복지용구 급여대상자·급여방식·본인부담률·연한도액', 9: '복지용구 이용 전 반드시 알아야 하는 사항',
+            10: '복지용구 이용 중 반드시 알아야 하는 사항', 11: '복지용구 이용절차', 12: '복지용구 계약·청구·기록지',
+            13: '복지용구 품목별 사용가능햇수·구입/대여 구분',
+        }
+        for p in gd['pages']:
+            entries.append({
+                'id': f"goods2026-{p['page']}", 'src': 'goods2026', 'tab': 'book',
+                'badge': f"복지용구 안내 p.{p['page']}",
+                'title': gd_titles.get(p['page'], first_line(p['text'])),
+                'text': p['text'], 'url': gd['url'], 'page': p['page'],
+            })
+        extra_meta.append({'id': 'goods2026', 'title': gd['title'], 'file': 'book-goods-2026.json',
+                           'pages': gd['pages_total'], 'url': gd['url'], 'note': gd['note']})
+
+    QA_SETS = [
+        ('qa-facility.json', 'qafac', '시설 Q&A', '시설급여 평가 Q&A'),
+        ('qa-homecare.json', 'qahome', '재가 Q&A', '재가급여 평가 Q&A'),
+        ('qa-minwon.json', 'qaminwon', '민원상담', '민원상담 사례'),
+        ('qa-paymgmt.json', 'qapm', '급여제공관리 Q&A', '급여제공관리 전산 Q&A'),
+    ]
+    for fname, src, short, label in QA_SETS:
+        d = load(fname)
+        if not d:
+            continue
+        entries.append({
+            'id': f'{src}-intro', 'src': src, 'tab': 'qa',
+            'badge': short, 'title': d['title'],
+            'text': f"{d['title']} — {d.get('issuer', '')} · {d.get('published', '')} 게시. "
+                    f"문항 {len(d['items'])}개를 질문·답변 단위로 나누어 담았습니다. "
+                    f"질문 낱말로 찾으면 해당 문항 카드가 열립니다.",
+            'url': d['url'],
+        })
+        for qi, it in enumerate(d['items'], start=1):
+            ch = it.get('ch') or it.get('cat') or ''
+            no = it.get('no', '')
+            badge = f"{short} {no}" if no != '' else short
+            text = ((f'[{ch}]\n' if ch else '') + it['a']).strip()
+            entries.append({
+                'id': f"{src}-{qi}",
+                'src': src, 'tab': 'qa', 'badge': badge,
+                'title': it['q'], 'text': text, 'url': d['url'],
+            })
+        extra_meta.append({'id': src, 'title': d['title'], 'file': fname,
+                           'items': len(d['items']), 'url': d['url'],
+                           'published': d.get('published', '')})
+
+    mc = load('misconduct-2026.json')
+    if mc:
+        for i, c in enumerate(mc['cases']):
+            entries.append({
+                'id': f"misconduct-{i + 1}", 'src': 'misconduct', 'tab': 'news',
+                'badge': f"부당청구 {c['quarter'].split(' · ')[0].replace('2026년 ', '')}",
+                'title': c['title'], 'text': c['text'], 'url': mc['url'],
+            })
+        extra_meta.append({'id': 'misconduct', 'title': mc['title'], 'file': 'misconduct-2026.json',
+                           'items': len(mc['cases']), 'url': mc['url']})
+
+    web = load('web-pages.json')
+    if web:
+        n_web = 0
+        for page in web['pages']:
+            for i, sec in enumerate(page['sections']):
+                t = sec['text']
+                if len(t) < 60 or t.startswith('본문 바로가기') or '분야별 업무 사이트' in t[:80]:
+                    continue
+                title = sec['title'].strip() or page['label']
+                if title == page['label']:
+                    title = first_line(t) or title
+                entries.append({
+                    'id': f"web-{page['id']}-{i + 1}", 'src': 'web', 'tab': 'web',
+                    'badge': f"제도안내 · {page['label']}", 'title': title[:80],
+                    'text': t, 'url': page['url'],
+                })
+                n_web += 1
+        extra_meta.append({'id': 'web', 'title': '노인장기요양보험 홈페이지 제도안내', 'file': 'web-pages.json',
+                           'items': n_web, 'url': 'https://www.longtermcare.or.kr/npbs/e/b/201/npeb201m01.web?menuId=npe0000002728'})
+
+    bd = load('notices.json')
+    if bd:
+        for it in bd['items']:
+            text = it['body'].strip()
+            if it['files']:
+                text += '\n[첨부] ' + ', '.join(f['name'] for f in it['files'])
+            entries.append({
+                'id': f"board-{it['id']}", 'src': 'board', 'tab': 'news',
+                'badge': f"공지 {it['date']}", 'title': it['title'], 'text': text, 'url': it['url'],
+            })
+        extra_meta.append({'id': 'board', 'title': '홈페이지 공지사항(최근 글)', 'file': 'notices.json',
+                           'items': len(bd['items']), 'url': 'https://www.longtermcare.or.kr/npbs/cms/board/board/Board.jsp?communityKey=B0163'})
+
+    ps = load('paystd.json')
+    if ps:
+        for it in ps['items']:
+            body = it['body']
+            body = re.sub(r'^급여기준조회 상세보기\n', '', body)
+            entries.append({
+                'id': f"paystd-{it['no']}", 'src': 'paystd', 'tab': 'news',
+                'badge': f"급여기준 {it['date']}", 'title': it['title'],
+                'text': body, 'url': it['url'],
+            })
+        extra_meta.append({'id': 'paystd', 'title': '급여기준조회 최근 공고', 'file': 'paystd.json',
+                           'items': len(ps['items']), 'url': 'https://www.longtermcare.or.kr/npbs/r/h/101/openPaymtStdInq.web?menuId=npe0000002744'})
 
     dump('entries.json', {'built': BUILT, 'count': len(entries), 'entries': entries})
 
@@ -849,6 +1046,10 @@ def main():
              'file': 'notice-welfare-goods.json', 'api': 'DRF target=admrul&ID=2100000273384'},
         ],
         'not_collected': [
+            {'title': '2025년 장기요양기관 업무 안내 e-book 189쪽 본문 전체',
+             'why': 'PDF가 이미지(스캔)로만 제공되어 페이지 텍스트 추출 불가 — 목차·장 구성과 일부 페이지(p.8·p.24)만 전사해 수록, 원문 e-book 링크 제공'},
+            {'title': '복지용구 급여제품 안내 개별 제품 페이지(약 280쪽)',
+             'why': 'PDF 글꼴 인코딩 문제로 텍스트가 깨져 기계 추출 불가 — 급여안내·이용절차 등 본문 12쪽만 수록'},
             {'title': '복지용구 품목별 제품목록 및 급여비용 등에 관한 고시', 'id': '2100000284504',
              '시행': '2026-09-01', 'why': '제품 단위 목록(수천 건)이라 요약만 남기고 제외 — 품목별 한도는 이용안내 p.24 참조'},
             {'title': '장기요양 본인부담금 감경에 관한 고시',
@@ -857,6 +1058,8 @@ def main():
              'why': '지역 목록만 담긴 고시. 가족요양비 금액·요건은 고시 제79조·법 제24조로 확인'},
         ],
     }
+    sources['items'] += extra_meta
+    sources['built'] = BUILT
     dump('sources.json', sources)
 
     # ---- app payload
@@ -873,6 +1076,13 @@ def main():
                 {'id': 'notice', 'title': '제공기준·급여비용 산정 고시', 'effective': '2026-10-01', 'no': '제2026-189호'},
                 {'id': 'goods', 'title': '복지용구 급여범위 고시', 'effective': '2026-01-20', 'no': ''},
             ],
+            'books': [
+                {'id': 'guide', 'title': guide_obj['title'], 'pages': len(guide), 'basis': '2026.1.1.'},
+                {'id': 'book2025', 'title': '2025년 장기요양기관 업무 안내', 'pages': 189, 'basis': '2025.1.'},
+                {'id': 'family', 'title': '가족 돌봄 안내서', 'pages': 38, 'basis': ''},
+                {'id': 'goods2026', 'title': '복지용구 급여제품 안내', 'pages': 300, 'basis': '2026.1.'},
+            ],
+            'sources': [{'id': m['id'], 'title': m['title']} for m in extra_meta],
             'counts': {'entries': len(entries)},
         },
         'chips': CHIPS, 'chipQueries': CHIP_QUERIES,
